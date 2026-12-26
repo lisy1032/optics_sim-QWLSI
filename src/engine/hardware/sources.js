@@ -51,11 +51,13 @@ export function createLaserPowerSupply() {
 
 export function createPowerCable(tailX, psuX, psuZ = -0.205, tailZ = 0) {
     const THREE = window.THREE;
-    const { TABLE_TOP_Y, Y_AXIS } = BENCH_METRICS;
+    const { TABLE_W, TABLE_TOP_Y, Y_AXIS } = BENCH_METRICS;
     const midZ = tailZ + (psuZ - tailZ) * 0.35;
+    // 4F 最大焦距时，台边为样条外凸和电缆半径预留 10 mm。
+    const bendX = Math.max(tailX - mm(34), -TABLE_W / 2 + mm(10));
     const hvCurve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(tailX, Y_AXIS, tailZ),
-        new THREE.Vector3(tailX - mm(34), Y_AXIS - mm(34), midZ),
+        new THREE.Vector3(bendX, Y_AXIS - mm(34), midZ),
         new THREE.Vector3(psuX + mm(14), TABLE_TOP_Y + mm(18), psuZ + mm(82)),
         new THREE.Vector3(psuX + mm(6), TABLE_TOP_Y + mm(20), psuZ + mm(42))
     ]);

@@ -19,3 +19,7 @@ desktop.ini
 tmp/
 temp/
 node_modules/
+
+# Local server runtime state (created by start-server.py / stop-server.py)
+.server.*.json
+.server.*.stop

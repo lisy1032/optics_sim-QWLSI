@@ -26,7 +26,7 @@ class OpticsLabApp {
         };
     }
 
-    start() {
+    start(initialId) {
         this.windowManager = new WindowManager({
             toastBoxEl: document.getElementById('toast-box'),
             toastTextEl: document.getElementById('toast-text')
@@ -41,6 +41,8 @@ class OpticsLabApp {
             }
         });
         this.stage.init();
+        const initialIntensity = getExperimentById(initialId)?.initialDarkIntensity;
+        if (initialIntensity !== undefined) this.stage.setDarkIntensity(initialIntensity);
 
         this.shell = new LabShell({
             rootEl: this.chromeRoot,
@@ -48,16 +50,7 @@ class OpticsLabApp {
             windowManager: this.windowManager,
             prefs: this.prefs,
             experiments: EXPERIMENTS,
-            onSelectExperiment: nextId => {
-                const nextExp = getExperimentById(nextId);
-                const url = new URL(window.location.href);
-                url.searchParams.set('exp', nextId);
-                window.history.replaceState({}, '', url);
-                this.mountExperiment(nextId);
-                if (nextExp && this.windowManager) {
-                    this.windowManager.showToast(`已切换：${nextExp.name}`);
-                }
-            },
+            onSelectExperiment: nextId => this.switchExperiment(nextId),
             onPrefsChange: (prefs, key) => {
                 if (this.activeInstance && typeof this.activeInstance.onPrefsChange === 'function') {
                     this.activeInstance.onPrefsChange(prefs, key);
@@ -73,7 +66,7 @@ class OpticsLabApp {
                 this.prefs.animate = true;
                 this.prefs.showBeamGlow = true;
                 this.prefs.showLabels = true;
-                this.stage.darkIntensity = 0.0;
+                this.stage.darkIntensity = getExperimentById(this.activeId)?.initialDarkIntensity ?? 0;
                 this.stage.brightPreset = 'amber580';
                 this.stage.setLightMode('dark');
                 this.shell.sync();
@@ -89,9 +82,17 @@ class OpticsLabApp {
         });
         this.shell.mount();
 
-        const params = new URLSearchParams(window.location.search);
-        const initialId = params.get('exp');
         this.mountExperiment(initialId);
+    }
+
+    switchExperiment(nextId) {
+        const exp = getExperimentById(nextId);
+        if (!exp || exp.id === this.activeId) return;
+        this.mountExperiment(exp.id);
+        const url = new URL(window.location.href);
+        url.searchParams.set('exp', exp.id);
+        window.history.replaceState({}, '', url);
+        this.windowManager.showToast(`已切换：${exp.name}`);
     }
 
     mountExperiment(expId) {
@@ -113,7 +114,7 @@ class OpticsLabApp {
             windowManager: this.windowManager,
             prefs: this.prefs,
             setLeftCustomPanel: cfg => this.shell.setLeftCustomPanel(cfg),
-            switchExperiment: nextId => this.mountExperiment(nextId)
+            switchExperiment: nextId => this.switchExperiment(nextId)
         });
 
         this._mountExperimentSwitcher();
@@ -141,16 +142,7 @@ class OpticsLabApp {
             opt.className = 'bg-[#1c1c1e] text-white';
             select.appendChild(opt);
         });
-        select.addEventListener('change', () => {
-            const nextExp = getExperimentById(select.value);
-            const url = new URL(window.location.href);
-            url.searchParams.set('exp', select.value);
-            window.history.replaceState({}, '', url);
-            this.mountExperiment(select.value);
-            if (nextExp && this.windowManager) {
-                this.windowManager.showToast(`已切换：${nextExp.name}`);
-            }
-        });
+        select.addEventListener('change', () => this.switchExperiment(select.value));
 
         const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         chevron.setAttribute('viewBox', '0 0 24 24');
@@ -167,11 +159,38 @@ class OpticsLabApp {
     }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-    try {
-        const app = new OpticsLabApp();
-        app.start();
-    } catch (err) {
-        console.error('光学实验室平台初始化异常:', err);
+// 目录只需要本地资源。进入实验后再加载工作台样式和 3D 运行库。
+function loadScript(src) {
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.onload = resolve;
+        script.onerror = () => reject(new Error(`无法加载 ${src}`));
+        script.src = src;
+        document.head.append(script);
+    });
+}
+
+async function start() {
+    const loading = document.getElementById('lab-loading');
+    const id = new URLSearchParams(window.location.search).get('exp');
+    if (!getExperimentById(id)) {
+        const { mountDirectory } = await import('./ui/experiment-directory.js');
+        mountDirectory(document.getElementById('experiment-directory'), Boolean(id));
+    } else {
+        await Promise.all([
+            loadScript('https://cdn.tailwindcss.com'),
+            // Three.js 不可用时仍由 LabStage 提示，并保留二维观测。
+            loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')
+                .catch(err => console.warn(err))
+        ]);
+        document.getElementById('lab-stage').hidden = false;
+        document.getElementById('toast-box').hidden = false;
+        new OpticsLabApp().start(id);
     }
+    loading.hidden = true;
+}
+
+start().catch(err => {
+    console.error('光学实验室平台初始化异常', err);
+    document.querySelector('#lab-loading span').textContent = '加载失败，请检查网络连接后刷新。';
 });

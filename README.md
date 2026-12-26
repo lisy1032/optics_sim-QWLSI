@@ -2,7 +2,15 @@
 
 零构建、原生 ES Modules 驱动的全屏 3D 光学实验平台。内置 1:1 公制光机标准件库、零 GC 2D 傅里叶光学引擎与非模态 iOS 磨砂玻璃浮动工作台，支持以插件方式快速扩展更多光学实验。
 
-## 启动方式
+## 实验目录
+
+首页提供 **4F 空间滤波系统**、**迈克尔逊干涉仪** 和 **四波剪切光路** 三个入口。点击工作台左上角的「实验目录」返回首页。
+
+四波剪切实验可用 `?exp=qwlsi` 直达。两套方案均采用 1064 nm。默认「出瞳共轭成像」依次为光源、前镜、棋盘相位光栅、四孔光阑、后镜和感光面，可切换 −300 mm 点源和准直入射。点击「光源」近看出光端。「光栅前置」的平行光依次经过棋盘相位光栅、前镜、焦面四孔光阑、后镜和 CCD 靶面。可切换入射束径、逐束检查 A–D 级次、拖动选区放大任意位置的条纹。两套方案均可在侧视角对照四孔选级和移除光阑时的焦面光斑及 CCD 图。光源至感光面采用连续笼杆。当前为近轴正向设计模拟。参数和假设见[接入指南](./docs/EXPERIMENT_GUIDE.md#qwlsi)。运行 `node tests/qwlsi.mjs` 验证计算。
+
+首页使用本地资源，进入实验后才加载 Tailwind CSS 和 Three.js。首页、工作台与直达链接都以 `src/experiments/registry.js` 的 `EXPERIMENTS` 为准。其余八项实验保留源码，暂未启用，访问旧链接时会显示实验目录。
+
+## 启动与停止
 
 双击根目录的 `start-server.bat`（Windows）或在终端运行：
 
@@ -17,12 +25,27 @@ python start-server.py --port 8080 --no-browser
 python start-server.py --host 127.0.0.1
 ```
 
+停止服务器：双击根目录的 `stop-server.bat`，或在终端运行：
+
+```bash
+python stop-server.py
+```
+
+`start-server.py` 会在仓库根目录写入 `.server.<端口>.json` 状态文件，`stop-server.py` 据此定位并关闭对应进程。只关闭指定端口可加 `--port`：
+
+```bash
+python stop-server.py --port 8080
+```
+
+状态文件属于本地运行产物，已加入 `.gitignore`。
+
 ## 目录结构
 
 ```text
 OPTICS/
 ├── index.html                      # 统一平台宿主入口（全屏 3D 舞台 + 全局设置栏 + 浮动窗口根）
 ├── start-server.py / .bat          # 零依赖本地静态服务器启动脚本（修正 ES Module MIME + 禁缓存）
+├── stop-server.py / .bat           # 读取状态文件并关闭对应的本地服务器
 ├── AGENTS.md                       # 项目工程规范与 AI 代理协作准则
 ├── GLOSSARY.md                     # 光学领域统一词汇表
 ├── docs/
@@ -46,26 +69,24 @@ OPTICS/
     │       ├── mounts.js           # 侧锁滑块、3 点支座、#58-992 限位环、#4669 Ø12.7mm 接杆
     │       ├── sources.js          # EO #62-717 He-Ne 激光器、#55-577 5X 扩束镜、#11-386 电源
     │       ├── optics.js           # EO #64-561/#64-569 固定镜座、TECHSPEC XY 平移滤波座
+    │       ├── cage.js             # 30 mm 笼式 4F 装配与 CCD
     │       ├── detectors.js        # FLIR IMX264 / EO CMOS / Hamamatsu ORCA-Flash4.0 / 对准靶
     │       ├── interferometry.js   # EO #49-005 分束棱镜、#85-695 俯仰镜架、70mm 交叉滚子平移台
     │       ├── polarization.js     # EO #55-010 360° 刻度旋转座、S120C 功率计、3D 电场矢量波
     │       └── spectrometry.js     # Thorlabs PR01/M 测角台、SA200 F-P 腔、EO 闪耀光栅、滨松 S11639
     ├── ui/                         # 通用非模态 iOS 浮动窗口与全局顶栏框架
+    │   ├── experiment-directory.js # 单层实验目录，封面位于 assets/experiments/
     │   ├── lab-shell.js            # 顶部全局共用实验室设置栏（环境/照明/光线/动画/光束/标注）与统一窗口控制
     │   ├── window-manager.js       # 拖拽、置顶、折叠、放大、视口防溢出、Toast
     │   └── controls.js             # iOS UISlider 进度填充同步、通用图标
-    └── experiments/                # 可插拔光学实验目录（十大经典实验 + 自由光路沙盒）
+    └── experiments/                # 可插拔光学实验目录（当前启用三项）
         ├── registry.js             # 实验注册表（自动渲染左上角实验切换器，支持 ?exp=<id>）
         ├── four-f/                 # 实验 1：光学 4F 空间滤波系统 (?exp=4f-spatial-filtering)
         ├── michelson/              # 实验 2：迈克尔逊干涉仪 (?exp=michelson)
-        ├── polarization/           # 实验 3：偏振光学与波片调制 (?exp=polarization)
-        ├── diffraction/            # 实验 4：菲涅耳—夫琅禾费自由空间衍射 (?exp=diffraction)
-        ├── holography/             # 实验 5：马赫-曾德尔与离轴数字全息 (?exp=holography)
-        ├── fabry-perot/            # 实验 6：法布里-珀罗多光束干涉仪 (?exp=fabry-perot)
-        ├── brewster/               # 实验 7：布儒斯特角与菲涅耳反射 (?exp=brewster)
-        ├── grating/                # 实验 8：光栅光谱仪与色散测量 (?exp=grating)
-        ├── fpm/                    # 实验 9：傅里叶叠层显微 (?exp=fpm)
-        └── sandbox/                # 实验 10：自由光路搭建沙盒 (?exp=sandbox)
+        ├── qwlsi/                  # 实验 3：四波剪切 · 1064 nm 笼式光路 (?exp=qwlsi)
+        └── 其余实验源码（暂未启用）
+            polarization/、diffraction/、holography/、fabry-perot/
+            brewster/、grating/、fpm/、sandbox/
 ```
 
 ## 接入新光学实验指南

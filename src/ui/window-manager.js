@@ -57,7 +57,7 @@ export class WindowManager {
             let offsetY = 0;
 
             const onDown = e => {
-                if (e.button !== 0) return;
+                if (e.button !== 0 || e.target.closest('[data-no-drag]')) return;
                 dragging = true;
                 this.bringToFront(win);
                 const rect = win.getBoundingClientRect();

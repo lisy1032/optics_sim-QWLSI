@@ -13,6 +13,8 @@ from __future__ import annotations
 import argparse
 import functools
 import http.server
+import json
+import os
 import socket
 import sys
 import threading
@@ -106,6 +108,31 @@ def main() -> int:
     local_url = f"http://127.0.0.1:{port}/" if is_wildcard else f"http://{args.host}:{port}/"
     lan_ip = get_lan_ip() if is_wildcard else None
 
+    # 供 stop-server.py 定位并关闭本次启动的服务器
+    state_file = ROOT_DIR / f".server.{port}.json"
+    try:
+        state_file.write_text(
+            json.dumps(
+                {
+                    "pid": os.getpid(),
+                    "host": args.host,
+                    "port": port,
+                    "url": local_url,
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+    except OSError as exc:
+        print(f"[警告] 无法写入服务器状态文件 {state_file.name}: {exc}", file=sys.stderr)
+
+    stop_file = ROOT_DIR / f".server.{port}.stop"
+    try:
+        stop_file.unlink(missing_ok=True)
+    except OSError:
+        pass
+
     print("=" * 56)
     print("  光学仿真实验室 · 本地服务器已启动")
     print(f"  工作目录   : {ROOT_DIR}")
@@ -116,7 +143,7 @@ def main() -> int:
         print(f"  局域网访问 : http://<本机局域网IP>:{port}/")
     if port != args.port:
         print(f"  端口提示   : {args.port} 已被占用，已自动切换至 {port}")
-    print("  停止服务   : 按 Ctrl + C")
+    print("  停止服务   : 按 Ctrl + C，或双击 stop-server.bat / 运行 python stop-server.py")
     print("=" * 56)
 
     if not args.no_browser:
@@ -125,12 +152,38 @@ def main() -> int:
             webbrowser.open(local_url)
         threading.Thread(target=_open, daemon=True).start()
 
+    def _watch_stop_file() -> None:
+        # 等待 serve_forever 进入运行状态，再由 stop-server.py 通过文件触发优雅退出
+        time.sleep(0.3)
+        while True:
+            if stop_file.exists():
+                try:
+                    stop_file.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                server.shutdown()
+                return
+            time.sleep(0.2)
+
+    threading.Thread(target=_watch_stop_file, daemon=True).start()
+
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\n正在关闭服务器...")
     finally:
         server.server_close()
+        try:
+            if state_file.exists():
+                data = json.loads(state_file.read_text(encoding="utf-8"))
+                if data.get("pid") == os.getpid():
+                    state_file.unlink()
+        except (OSError, json.JSONDecodeError):
+            pass
+        try:
+            stop_file.unlink(missing_ok=True)
+        except OSError:
+            pass
     return 0
 
 

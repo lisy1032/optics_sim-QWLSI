@@ -8,12 +8,10 @@
 import { LAB_LIGHT_PRESETS } from '../engine/lab-stage.js';
 import { LIGHT_MODE_ICONS, ENV_MODE_ICONS, syncSliderFill } from './controls.js';
 
-const EXP_GROUPS = Object.freeze([
-    { title: '自由搭建沙盒', ids: ['sandbox'] },
-    { title: '干涉与精密测量', ids: ['michelson', 'fabry-perot', 'holography'] },
-    { title: '衍射、色散与偏振', ids: ['4f-spatial-filtering', 'diffraction', 'grating', 'polarization', 'brewster'] },
-    { title: '计算光学成像', ids: ['fpm'] }
-]);
+const EXP_GROUPS = [
+    { title: '傅里叶光学', ids: ['4f-spatial-filtering'] },
+    { title: '干涉与精密测量', ids: ['michelson', 'qwlsi'] }
+];
 
 export class LabShell {
     constructor({
@@ -111,15 +109,13 @@ export class LabShell {
                     <button id="toggle-left-dock" class="ios-bar-btn is-active !px-2" title="折叠 / 展开左侧面板 (快捷键 3)">
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
                     </button>
-                    <div class="flex items-center gap-2 pr-1.5">
-                        <div class="w-6 h-6 rounded-[7px] bg-gradient-to-b from-[#0a84ff]/35 to-[#0a84ff]/10 border border-[#64d2ff]/30 flex items-center justify-center shrink-0">
-                            <svg class="w-3.5 h-3.5 text-[#64d2ff]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="12" cy="12" r="3"/><path d="M2 12h7M15 12h7M12 2v7M12 15v7"/>
-                            </svg>
-                        </div>
-                        <span class="text-[13px] font-semibold tracking-tight text-white whitespace-nowrap">OpticsLab</span>
-                        <span class="w-1.5 h-1.5 rounded-full bg-[#30d158] shrink-0" title="WebGL 实时渲染就绪"></span>
-                    </div>
+                    <a href="./" class="ios-bar-btn studio-home" aria-label="返回实验目录" title="返回实验目录">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                            <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                        </svg>
+                        <span>实验目录</span>
+                    </a>
                 </div>
 
                 <!-- 居中悬浮胶囊：直观分段切换 环境(洁净间/开放式) · 照明(暗室/亮室 + 零隐藏直选档位/灯色) · 3D 可视化层 -->
