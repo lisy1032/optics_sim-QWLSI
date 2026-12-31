@@ -72,7 +72,7 @@ export function buildRelayMarkup(paper = true) {
         </button>`).join('')}</div>`;
 
     const bom = [
-        ['source', '1064 nm · 理想线偏振照明', paper ? '点源或准直入射 · 前镜照明 Ø10 mm' : '均匀平行光，扩束只改变输入直径'],
+        ['source', 'LBTEK LM15-1064 + UTAD-15 + 扩束镜', paper ? '准直模式：Ø1.5 mm (1064 nm, ~5 mW) 经笼式开普勒扩束镜扩至 Ø10 mm 平行光；点源模式为轴上点源' : 'LM15-1064 (Ø1.5 mm) 经笼式开普勒扩束镜扩至 Ø10 / Ø15 mm 均匀平行光'],
         ['grid', `麓邦 ${ref.grating.part} · ¥${ref.grating.price}`, `LCP / N-BK7 · Ø25.4 × 3.2 mm · 单侧切边 1.5 mm · 通光 15 × 15 mm · 像元 36×36 μm（P=72 μm）· 货期 ${ref.grating.leadTime}`],
         ['l1', `麓邦 ${ref.l1.part} · ¥${ref.l1.price}`, `N-BK7 · Ø25.4 mm · f 100.0 mm（BFL 97.3 mm @ 587.6 nm）· R 51.50 · CT 3.59 / ET 2.0 mm · AR 700–1100 nm · 预装 SM1 套筒 · 货期 ${ref.l1.leadTime}`],
         ['mask', '定做四孔光阑 · 2×2 正方形阵列', paper ? '4 × Ø0.30 mm 圆孔 · 相邻中心距 1.00 mm（±0.50, ±0.50 mm）· 清单原文 1024 nm 遮光，按 1064 nm 核算' : '清单孔距 1.00 mm 不适配光栅前置方案（需 3.004 mm）；本图仅作 Ø0.30 mm 理论对比'],

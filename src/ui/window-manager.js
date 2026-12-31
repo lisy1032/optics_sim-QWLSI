@@ -58,6 +58,7 @@ export class WindowManager {
 
             const onDown = e => {
                 if (e.button !== 0) return;
+                if (e.target.closest('[data-no-drag], button, input, select, a')) return;
                 dragging = true;
                 this.bringToFront(win);
                 const rect = win.getBoundingClientRect();

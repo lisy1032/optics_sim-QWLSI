@@ -17,7 +17,7 @@ export class CageScene {
 
         this.point = layout.point;
         this.names = (layout.paper ? PAPER_STATIONS : STATIONS).map(([id, label]) => {
-            if (id === 'source') return [id, layout.point ? '轴上点光源' : layout.expanded ? '扩束输入' : '准直输入'];
+            if (id === 'source') return [id, layout.point ? '轴上点光源' : layout.expanded ? 'LM15 + 扩束 Ø15' : 'LM15 + 扩束 Ø10'];
             if (id === 'mask' && layout.open) return [id, '全开焦面'];
             return [id, label];
         });
@@ -34,7 +34,7 @@ export class CageScene {
         root.add(this.labels, this.rays, this.beams, this.dots);
         this.names.forEach(([, name], i) => {
             const sprite = createLabelSprite(name, '#5adadc');
-            sprite.position.set(this.stations[i], Y_AXIS + mm(layout.point ? [48, 48, 42, 72, 102, 42][i] : i % 2 ? 66 : 40), 0);
+            sprite.position.set(this.stations[i], Y_AXIS + mm(layout.point ? [52, 50, 46, 76, 102, 56][i] : (i === 5 ? 56 : i % 2 ? 68 : 44)), 0);
             this.labels.add(sprite);
         });
 
@@ -103,12 +103,15 @@ export class CageScene {
         this.rays.visible = prefs.showRays;
         this.beams.visible = prefs.showBeamGlow;
         this.dots.visible = prefs.showRays && prefs.animate;
+        if (this.assembly.expanderRays) this.assembly.expanderRays.visible = prefs.showRays;
+        if (this.assembly.expanderBeams) this.assembly.expanderBeams.visible = prefs.showBeamGlow;
     }
 
     focus(key) {
         if (!this.assembly) return;
         const i = this.names.findIndex(([id]) => id === key);
         const close = i >= 0;
+        const focusExpander = key === 'source' && !this.point;
         this.labels.children.forEach((sprite, j) => {
             sprite.visible = !close || i === j;
             sprite.scale.set(mm(close ? 42 : this.point ? 83 : 54), mm(close ? 10.5 : this.point ? 20.75 : 13.5), 1);
@@ -118,8 +121,8 @@ export class CageScene {
         this.stage.setCameraTarget({
             theta: close ? (i < 2 ? 1.02 : -1.02) : top || side ? 0 : 0.45,
             phi: side ? Math.PI / 2 : top ? 0.08 : close ? 1.29 : 1.23,
-            radius: key === 'ccd' ? 0.18 : close ? 0.14 : this.point ? 0.94 : 0.6,
-            center: [close ? this.stations[i] : side ? (this.stations[0] + this.stations[5]) / 2 : mm(this.point ? 0 : 60), BENCH_METRICS.Y_AXIS - mm(close ? 12 : this.point ? 82 : 54), 0]
+            radius: focusExpander ? 0.30 : key === 'ccd' ? 0.18 : close ? 0.14 : this.point ? 0.94 : 0.68,
+            center: [focusExpander ? this.stations[0] - mm(95) : close ? this.stations[i] : side ? (this.stations[0] + this.stations[5]) / 2 - mm(this.point ? 0 : 70) : mm(this.point ? 0 : -15), BENCH_METRICS.Y_AXIS - mm(close ? 12 : this.point ? 82 : 54), 0]
         });
     }
 
